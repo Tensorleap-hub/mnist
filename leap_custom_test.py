@@ -1,6 +1,6 @@
 from leap_binder import (input_encoder, preprocess_func_leap, gt_encoder,
                          combined_bar, leap_binder, metrics, image_visualizer)
-import tensorflow as tf
+import onnxruntime as ort
 import os
 import numpy as np
 from code_loader.plot_functions.visualize import visualize
@@ -15,8 +15,8 @@ def check_custom_test():
 
     # load the model
     dir_path = os.path.dirname(os.path.abspath(__file__))
-    model_path = 'model/model.h5'
-    cnn = tf.keras.models.load_model(os.path.join(dir_path, model_path))
+    model_path = 'model/model.onnx'
+    cnn = ort.InferenceSession(os.path.join(dir_path, model_path))
 
     responses = preprocess_func_leap()
     for subset in responses:  # train, val
@@ -31,10 +31,10 @@ def check_custom_test():
 
 
             # infer model
-            y_pred = cnn([concat])
+            y_pred = cnn.run(None, {cnn.get_inputs()[0].name: concat.astype(np.float32)})[0]
 
             # get inputs & outputs (no batch)
-            both_vis = combined_bar(y_pred.numpy(), batch_gt)
+            both_vis = combined_bar(y_pred, batch_gt)
             img_vis = image_visualizer(concat)
 
             # plot inputs & outputs
@@ -43,7 +43,7 @@ def check_custom_test():
                 visualize(img_vis)
 
             # print metrics
-            metric_result = metrics(y_pred.numpy())
+            metric_result = metrics(y_pred)
             print(metric_result)
 
             # print metadata
