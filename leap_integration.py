@@ -4,7 +4,7 @@ from code_loader.plot_functions.visualize import visualize
 
 from mnist.config import CONFIG
 from leap_binder import (input_encoder, preprocess_func_leap, gt_encoder,
-                         combined_bar, metrics, image_visualizer, categorical_crossentropy_loss,
+                         combined_bar, metrics, kpi, image_visualizer, categorical_crossentropy_loss,
                          metadata_sample_index, metadata_one_hot_digit, metadata_euclidean_distance_from_class_centroid)
 import onnxruntime as ort
 from code_loader.inner_leap_binder.leapbinder_decorators import tensorleap_load_model, tensorleap_integration_test
@@ -32,6 +32,7 @@ def check_custom_test_mapping(idx, subset):
     visualize(img_vis)
 
     metric_result = metrics(y_pred)
+    kpi_result = kpi(gt, y_pred)
 
     loss_ret = categorical_crossentropy_loss(gt, y_pred)
 

@@ -76,7 +76,9 @@ def combined_bar(data: NDArray[float], gt:NDArray[float]) -> LeapHorizontalBar:
     return LeapHorizontalBar(np.squeeze(data), gt=np.squeeze(gt), labels=CONFIG['LABELS'])
 
 
-@tensorleap_custom_metric('metrics',direction=MetricDirection.Downward)
+@tensorleap_custom_metric('metrics',
+                          direction={'prob': MetricDirection.Upward, 'prd_idx': MetricDirection.Upward},
+                          compute_insights={'prob': True, 'prd_idx': False})
 def metrics(output_pred: NDArray[float]) -> Dict[str, NDArray[Union[float, int]]]:
     prob = output_pred.max(axis=-1)
     pred_idx = output_pred.argmax(axis=-1)
@@ -85,9 +87,17 @@ def metrics(output_pred: NDArray[float]) -> Dict[str, NDArray[Union[float, int]]
     return metrics_dict
 
 
+@tensorleap_custom_metric('kpi',
+                          direction={'accuracy': MetricDirection.Upward},
+                          compute_insights={'accuracy': False})
+def kpi(ground_truth: NDArray[float], prediction: NDArray[float]) -> Dict[str, NDArray[float]]:
+    correct = prediction.argmax(axis=-1) == ground_truth.argmax(axis=-1)
+    return {'accuracy': correct.astype(np.float32)}
+
+
 @tensorleap_custom_loss('categorical_crossentropy_loss')
 def categorical_crossentropy_loss(ground_truth: np.array, prediction: np.array) -> np.array:
-    return categorical_crossentropy(ground_truth, prediction)
+    return categorical_crossentropy(ground_truth.astype(np.float32), prediction.astype(np.float32))
 
 
 @tensorleap_custom_visualizer('default_image_visualizer', LeapDataType.Image)
